@@ -1,6 +1,9 @@
 import { formatARS, useStore } from "../context/StoreContext.jsx";
+import { useConectado } from "../hooks/useConectado.js";
+import { resolverImagenUrl } from "../services/api.js";
 
 export default function CarritoPage() {
+  const conectado = useConectado();
   const {
     carrito,
     totalCarrito,
@@ -59,8 +62,10 @@ export default function CarritoPage() {
                 <div className="flex items-center gap-4">
                   {producto.imagen_url && (
                     <img
-                      src={producto.imagen_url}
+                      src={resolverImagenUrl(producto.imagen_url)}
                       alt={producto.nombre}
+                      width={64}
+                      height={64}
                       className="h-16 w-16 shrink-0 rounded-xl border border-stone-800 bg-white p-1 object-contain"
                     />
                   )}
@@ -135,10 +140,16 @@ export default function CarritoPage() {
               </button>
               .
             </p>
+            {!conectado && (
+              <p role="status" className="text-xs font-medium text-amber-300">
+                Podés mirar el catálogo, pero para comprar necesitás internet.
+              </p>
+            )}
             <button
               type="button"
+              disabled={!conectado}
               onClick={irACheckout}
-              className="w-full rounded-xl bg-amber-500 py-3 text-sm font-semibold text-stone-950 hover:bg-amber-400 cursor-pointer"
+              className="w-full rounded-xl bg-amber-500 py-3 text-sm font-semibold text-stone-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:bg-stone-700 disabled:text-stone-400 cursor-pointer"
             >
               Continuar compra
             </button>

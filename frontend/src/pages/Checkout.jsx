@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { formatARS, useStore } from "../context/StoreContext.jsx";
-import { guardarPedido } from "../services/database.js";
+import { useConectado } from "../hooks/useConectado.js";
+import { crearPedido } from "../services/api.js";
 
 export default function Checkout() {
   const { usuario } = useAuth();
+  const conectado = useConectado();
   const {
     carrito,
     totalCarrito,
@@ -17,6 +19,8 @@ export default function Checkout() {
 
   const [direccion, setDireccion] = useState("");
   const [ciudad, setCiudad] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   if (carrito.length === 0) {
     return (
@@ -45,9 +49,8 @@ export default function Checkout() {
           Iniciá sesión para finalizar tu compra
         </h1>
         <p className="text-sm text-stone-400">
-          Para asociar el pedido a tu historial y emitir el comprobante conforme
-          a la Ley 24.240, ingresá con tu cuenta o registrate. Tu carrito se
-          mantendrá guardado.
+          Para guardar el pedido en PostgreSQL asociado a tu cuenta conforme a la
+          Ley 24.240, ingresá o registrate primero.
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <button
@@ -69,15 +72,28 @@ export default function Checkout() {
     );
   }
 
-  const handleConfirmarCompra = (e) => {
+  const handleConfirmarCompra = async (e) => {
     e.preventDefault();
-    guardarPedido({
-      usuario,
-      items: carrito,
-      total: totalCarrito,
-    });
-    vaciarCarrito();
-    irAPerfil();
+    setErrorMsg("");
+    setEnviando(true);
+    try {
+      const itemsPayload = carrito.map(({ producto, cantidad }) => ({
+        producto_id: producto.id,
+        cantidad,
+      }));
+
+      await crearPedido({
+        items: itemsPayload,
+        direccion_entrega: `${direccion.trim()}, ${ciudad.trim()}`,
+      });
+
+      vaciarCarrito();
+      irAPerfil();
+    } catch (err) {
+      setErrorMsg(err.message || "No se pudo registrar el pedido en la base de datos.");
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -160,6 +176,12 @@ export default function Checkout() {
               </div>
             ))}
           </div>
+
+          {errorMsg && (
+            <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">
+              {errorMsg}
+            </div>
+          )}
         </div>
 
         <aside className="h-fit space-y-4 rounded-2xl border border-stone-800 bg-stone-900/90 p-5">
@@ -170,15 +192,21 @@ export default function Checkout() {
             {formatARS(totalCarrito)}
           </p>
           <p className="text-xs leading-relaxed text-stone-400">
-            Al confirmar la compra, el pedido quedará registrado con estado{" "}
-            <strong>Pendiente</strong> en tu perfil de usuario conforme a la Ley
-            24.240.
+            Al confirmar la compra, el pedido y sus ítems se insertan en tiempo
+            real en PostgreSQL (`pedidos` e `items_pedido`) y se descuenta el
+            stock disponible.
           </p>
+          {!conectado && (
+            <p role="status" className="text-xs font-medium text-amber-300">
+              Podés mirar el catálogo, pero para comprar necesitás internet.
+            </p>
+          )}
           <button
             type="submit"
-            className="w-full rounded-xl bg-amber-500 py-3 text-sm font-semibold text-stone-950 hover:bg-amber-400 transition-colors cursor-pointer"
+            disabled={enviando || !conectado}
+            className="w-full rounded-xl bg-amber-500 py-3 text-sm font-semibold text-stone-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:bg-stone-700 disabled:text-stone-400 transition-colors cursor-pointer"
           >
-            Confirmar compra
+            {enviando ? "Procesando pedido..." : "Confirmar compra"}
           </button>
         </aside>
       </form>

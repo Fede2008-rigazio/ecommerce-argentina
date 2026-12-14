@@ -1,26 +1,61 @@
 import { useState } from "react";
 import { useStore } from "../context/StoreContext.jsx";
+import { solicitarArrepentimiento } from "../services/api.js";
 
-export default function ArrepentimientoModal() {
-  const { mostrarArrepentimiento, cerrarArrepentimiento } = useStore();
+export default function ArrepentimientoModal({ abierto }) {
+  let storeCtx = null;
+  try {
+    storeCtx = useStore();
+  } catch {
+    storeCtx = null;
+  }
+
+  const estaAbierto =
+    typeof abierto === "boolean"
+      ? abierto
+      : Boolean(storeCtx?.mostrarArrepentimiento);
+
   const [numeroPedido, setNumeroPedido] = useState("");
   const [email, setEmail] = useState("");
   const [motivo, setMotivo] = useState("");
-  const [solicitudEnviada, setSolicitudEnviada] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [resultado, setResultado] = useState(null);
 
-  if (!mostrarArrepentimiento) return null;
+  if (!estaAbierto) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSolicitudEnviada(true);
+    setErrorMsg("");
+    const idNum = Number(String(numeroPedido).replace(/[^0-9]/g, ""));
+    if (!idNum) {
+      setErrorMsg("Ingresá un número de pedido válido.");
+      return;
+    }
+
+    setEnviando(true);
+    try {
+      const resp = await solicitarArrepentimiento(idNum, {
+        email,
+        motivo,
+      });
+      setResultado(resp);
+    } catch (err) {
+      setErrorMsg(
+        err.message || "No se pudo procesar la solicitud de arrepentimiento."
+      );
+    } finally {
+      setEnviando(false);
+    }
   };
 
   const handleResetAndClose = () => {
-    setSolicitudEnviada(false);
+    setResultado(null);
+    setErrorMsg("");
     setNumeroPedido("");
     setEmail("");
     setMotivo("");
-    cerrarArrepentimiento();
+    storeCtx?.cerrarArrepentimiento();
   };
 
   return (
@@ -52,15 +87,16 @@ export default function ArrepentimientoModal() {
           </button>
         </div>
 
-        {solicitudEnviada ? (
+        {resultado ? (
           <div className="mt-5 space-y-4">
-            <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-4 text-sm text-emerald-200">
-              <p className="font-semibold">Solicitud registrada en vista previa</p>
-              <p className="mt-1 text-emerald-300/90">
-                Pedido <span className="font-mono">#{numeroPedido}</span> ({email}).
-                De acuerdo con la Res. 424/2020, el comercio debe informarte el código
-                de identificación de tu trámite dentro de las 24 horas hábiles.
+            <div
+              role="status"
+              className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-4 text-sm text-emerald-200"
+            >
+              <p className="font-semibold">
+                Código de trámite: <span className="font-mono">{resultado.codigo}</span>
               </p>
+              <p className="mt-1 text-emerald-300/90">{resultado.mensaje}</p>
             </div>
             <button
               type="button"
@@ -74,43 +110,55 @@ export default function ArrepentimientoModal() {
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
             <p className="text-xs leading-relaxed text-stone-300">
               Tenés derecho a revocar tu compra dentro de los{" "}
-              <strong>10 días corridos</strong> contados desde la entrega del producto
-              o la celebración del contrato, sin responsabilidad ni gastos adicionales.
+              <strong>10 días corridos</strong> contados desde la entrega del
+              producto o la celebración del contrato, sin gastos adicionales.
             </p>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-300">
+              <label
+                htmlFor="arrepentimiento-pedido"
+                className="mb-1 block text-xs font-medium text-stone-300"
+              >
                 Número de pedido *
               </label>
               <input
+                id="arrepentimiento-pedido"
                 type="text"
                 required
                 value={numeroPedido}
                 onChange={(e) => setNumeroPedido(e.target.value)}
-                placeholder="Ej: 1042"
+                placeholder="Ej: 1"
                 className="w-full rounded-xl border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 focus:border-amber-400 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-300">
+              <label
+                htmlFor="arrepentimiento-email"
+                className="mb-1 block text-xs font-medium text-stone-300"
+              >
                 Email de compra *
               </label>
               <input
+                id="arrepentimiento-email"
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="cliente@correo.com"
+                placeholder="sofia.martinez@correo.com.ar"
                 className="w-full rounded-xl border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 focus:border-amber-400 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-300">
+              <label
+                htmlFor="arrepentimiento-motivo"
+                className="mb-1 block text-xs font-medium text-stone-300"
+              >
                 Motivo (opcional)
               </label>
               <textarea
+                id="arrepentimiento-motivo"
                 rows={2}
                 value={motivo}
                 onChange={(e) => setMotivo(e.target.value)}
@@ -119,11 +167,20 @@ export default function ArrepentimientoModal() {
               />
             </div>
 
+            {errorMsg && (
+              <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">
+                {errorMsg}
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full rounded-xl bg-rose-600 py-2.5 text-sm font-semibold text-white hover:bg-rose-500 transition-colors cursor-pointer"
+              disabled={enviando}
+              className="w-full rounded-xl bg-rose-600 py-2.5 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-60 transition-colors cursor-pointer"
             >
-              Confirmar solicitud de arrepentimiento
+              {enviando
+                ? "Procesando revocación..."
+                : "Confirmar solicitud de arrepentimiento"}
             </button>
           </form>
         )}

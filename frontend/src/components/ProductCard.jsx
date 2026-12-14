@@ -1,4 +1,5 @@
 import { formatARS, useStore } from "../context/StoreContext.jsx";
+import { resolverImagenUrl } from "../services/api.js";
 
 export default function ProductCard({ producto }) {
   const { irAProducto, agregarAlCarrito } = useStore();
@@ -14,8 +15,10 @@ export default function ProductCard({ producto }) {
         >
           {producto.imagen_url ? (
             <img
-              src={producto.imagen_url}
+              src={resolverImagenUrl(producto.imagen_url)}
               alt={producto.nombre}
+              width={400}
+              height={400}
               loading="lazy"
               className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
             />

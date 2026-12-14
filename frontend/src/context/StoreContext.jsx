@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 const StoreContext = createContext(null);
-const CART_STORAGE_KEY = "oud_al_sur_carrito";
+const CART_STORAGE_KEY = "oud_carrito";
 
 export function formatARS(valor) {
   return new Intl.NumberFormat("es-AR", {
@@ -49,7 +49,7 @@ export function StoreProvider({ children }) {
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(carrito));
     } catch {
-      // Ignorar si el almacenamiento está restringido
+      // Ignorar si el almacenamiento no está disponible
     }
   }, [carrito]);
 

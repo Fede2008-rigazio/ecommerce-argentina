@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { formatARS, useStore } from "../context/StoreContext.jsx";
-import { getProductoById } from "../services/api.js";
+import { getProductoById, resolverImagenUrl } from "../services/api.js";
 
 export default function ProductoDetallePage() {
   const { productoSeleccionadoId, irACatalogo, agregarAlCarrito, irACarrito } =
@@ -79,8 +79,10 @@ export default function ProductoDetallePage() {
           {producto.imagen_url && (
             <div className="mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-xl border border-stone-800 bg-white p-4">
               <img
-                src={producto.imagen_url}
+                src={resolverImagenUrl(producto.imagen_url)}
                 alt={producto.nombre}
+                width={400}
+                height={400}
                 className="h-full w-full object-contain"
               />
             </div>

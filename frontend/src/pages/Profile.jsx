@@ -1,8 +1,10 @@
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { formatARS, useStore } from "../context/StoreContext.jsx";
-import { obtenerPedidosPorUsuario } from "../services/database.js";
+import { getMisPedidos, resolverImagenUrl } from "../services/api.js";
 
 function formatearFecha(iso) {
+  if (!iso) return "-";
   try {
     return new Date(iso).toLocaleString("es-AR", {
       dateStyle: "short",
@@ -24,6 +26,28 @@ export default function Profile() {
     abrirArrepentimiento,
   } = useStore();
 
+  const [misPedidos, setMisPedidos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
+
+  const cargarPedidos = useCallback(async () => {
+    if (!usuario) return;
+    setCargando(true);
+    setError("");
+    try {
+      const data = await getMisPedidos();
+      setMisPedidos(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message || "No se pudieron obtener tus pedidos.");
+    } finally {
+      setCargando(false);
+    }
+  }, [usuario]);
+
+  useEffect(() => {
+    cargarPedidos();
+  }, [cargarPedidos]);
+
   if (!usuario) {
     return (
       <section className="rounded-2xl border border-stone-800 bg-stone-900/70 p-10 text-center">
@@ -41,8 +65,6 @@ export default function Profile() {
     );
   }
 
-  const misPedidos = obtenerPedidosPorUsuario(usuario.email);
-
   const handleCerrarSesion = () => {
     logout();
     irACuenta();
@@ -54,7 +76,7 @@ export default function Profile() {
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-widest text-amber-400">
-              Mi Perfil
+              Mi Perfil (ID #{usuario.id})
             </span>
             <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-amber-300">
               {usuario.rol === "admin" ? "Administrador" : "Cliente"}
@@ -96,10 +118,19 @@ export default function Profile() {
       </div>
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-stone-100">
-            Mis Compras ({misPedidos.length})
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <h2 className="text-xl font-bold text-stone-100">
+              Mis Compras ({misPedidos.length})
+            </h2>
+            <button
+              type="button"
+              onClick={cargarPedidos}
+              className="rounded-lg border border-stone-700 px-2.5 py-1 text-xs text-stone-300 hover:bg-stone-800 cursor-pointer"
+            >
+              Actualizar
+            </button>
+          </div>
           <button
             type="button"
             onClick={abrirArrepentimiento}
@@ -109,10 +140,16 @@ export default function Profile() {
           </button>
         </div>
 
-        {misPedidos.length === 0 ? (
+        {cargando ? (
+          <div className="h-32 animate-pulse rounded-2xl border border-stone-800 bg-stone-900/60" />
+        ) : error ? (
+          <div className="rounded-2xl border border-rose-500/40 bg-rose-950/30 p-5 text-sm text-rose-200">
+            {error}
+          </div>
+        ) : misPedidos.length === 0 ? (
           <div className="rounded-2xl border border-stone-800 bg-stone-900/60 p-8 text-center">
             <p className="text-stone-300">
-              Todavía no tenés compras registradas en tu cuenta.
+              Todavía no tenés compras registradas en PostgreSQL.
             </p>
             <button
               type="button"
@@ -126,6 +163,7 @@ export default function Profile() {
           <div className="space-y-4">
             {misPedidos.map((pedido) => {
               const entregado = pedido.estado === "Entregado";
+              const cancelado = pedido.estado.startsWith("Cancelado");
               return (
                 <article
                   key={pedido.id}
@@ -136,6 +174,9 @@ export default function Profile() {
                       <p className="text-xs text-stone-400">
                         Pedido <span className="font-mono">#{pedido.id}</span> ·{" "}
                         {formatearFecha(pedido.fecha)}
+                        {pedido.direccion_entrega
+                          ? ` · Envío: ${pedido.direccion_entrega}`
+                          : ""}
                       </p>
                       <p className="mt-0.5 text-lg font-bold text-amber-300">
                         Total: {formatARS(pedido.total)}
@@ -146,6 +187,8 @@ export default function Profile() {
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         entregado
                           ? "border border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
+                          : cancelado
+                          ? "border border-rose-500/40 bg-rose-950/40 text-rose-300"
                           : "border border-amber-500/40 bg-amber-950/40 text-amber-300"
                       }`}
                     >
@@ -154,16 +197,18 @@ export default function Profile() {
                   </div>
 
                   <div className="space-y-2">
-                    {pedido.items.map((item, idx) => (
+                    {pedido.items.map((item) => (
                       <div
-                        key={`${pedido.id}-${item.productoId}-${idx}`}
+                        key={item.id}
                         className="flex items-center justify-between gap-3 text-sm"
                       >
                         <div className="flex items-center gap-3">
                           {item.imagen_url && (
                             <img
-                              src={item.imagen_url}
+                              src={resolverImagenUrl(item.imagen_url)}
                               alt={item.nombre}
+                              width={40}
+                              height={40}
                               className="h-10 w-10 rounded-lg border border-stone-800 bg-white p-0.5 object-contain"
                             />
                           )}

@@ -1,3 +1,4 @@
+import ActualizacionDisponible from "./components/ActualizacionDisponible.jsx";
 import ArrepentimientoModal from "./components/ArrepentimientoModal.jsx";
 import Footer from "./components/Footer.jsx";
 import Navbar from "./components/Navbar.jsx";
@@ -44,6 +45,7 @@ export default function App() {
           </main>
           <Footer />
           <ArrepentimientoModal />
+          <ActualizacionDisponible />
         </div>
       </StoreProvider>
     </AuthProvider>

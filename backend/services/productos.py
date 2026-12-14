@@ -1,4 +1,6 @@
+from fastapi import HTTPException, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from models.producto import Producto
@@ -73,6 +75,13 @@ def eliminar_producto(db: Session, producto_id: int) -> bool:
     if producto is None:
         return False
 
-    db.delete(producto)
-    db.commit()
-    return True
+    try:
+        db.delete(producto)
+        db.commit()
+        return True
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No se puede eliminar este perfume porque ya figura en pedidos históricos. Podés dejar su stock en 0.",
+        )

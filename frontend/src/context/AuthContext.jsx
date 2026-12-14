@@ -1,46 +1,75 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import {
-  guardarSesionActiva,
-  limpiarSesionActiva,
-  obtenerSesionActiva,
-  registrarAccesoUsuario,
-  registrarNuevoUsuario,
-  validarCredenciales,
-} from "../services/database.js";
+  getMiPerfil,
+  getStoredToken,
+  loginUsuario,
+  registrarUsuario,
+  setStoredToken,
+} from "../services/api.js";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [usuario, setUsuario] = useState(() => obtenerSesionActiva());
+  const [usuario, setUsuario] = useState(null);
+  const [authCargando, setAuthCargando] = useState(true);
 
-  const login = (email, password) => {
-    const datosUsuario = validarCredenciales(email, password);
-    guardarSesionActiva(datosUsuario);
-    registrarAccesoUsuario(datosUsuario);
-    setUsuario(datosUsuario);
-    return datosUsuario;
+  useEffect(() => {
+    // Limpia cualquier residuo viejo que haya quedado en localStorage
+    [
+      "oud_al_sur_usuarios",
+      "oud_al_sur_accesos",
+      "oud_al_sur_pedidos",
+      "oud_al_sur_sesion_actual",
+      "oud_al_sur_carrito",
+    ].forEach((k) => localStorage.removeItem(k));
+
+    const token = getStoredToken();
+    if (!token) {
+      setAuthCargando(false);
+      return;
+    }
+
+    getMiPerfil()
+      .then((perfil) => setUsuario(perfil))
+      .catch(() => {
+        setStoredToken(null);
+        setUsuario(null);
+      })
+      .finally(() => setAuthCargando(false));
+  }, []);
+
+  const login = async (email, password) => {
+    const respuesta = await loginUsuario({ email, password });
+    setStoredToken(respuesta.access_token);
+    setUsuario(respuesta.usuario);
+    return respuesta.usuario;
   };
 
-  const register = ({ nombre, email, password }) => {
-    const nuevoUsuario = registrarNuevoUsuario({
+  const register = async ({
+    nombre,
+    email,
+    password,
+    acepta_datos_personales = true,
+  }) => {
+    const respuesta = await registrarUsuario({
       nombre,
       email,
       password,
-      rol: "customer",
+      acepta_datos_personales,
     });
-    guardarSesionActiva(nuevoUsuario);
-    registrarAccesoUsuario(nuevoUsuario);
-    setUsuario(nuevoUsuario);
-    return nuevoUsuario;
+    setStoredToken(respuesta.access_token);
+    setUsuario(respuesta.usuario);
+    return respuesta.usuario;
   };
 
   const logout = () => {
-    limpiarSesionActiva();
+    setStoredToken(null);
     setUsuario(null);
   };
 
   const value = {
     usuario,
+    authCargando,
     isAdmin: usuario?.rol === "admin",
     login,
     register,

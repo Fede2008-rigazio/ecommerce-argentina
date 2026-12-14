@@ -8,6 +8,7 @@ export default function CatalogoPage() {
   const [productos, setProductos] = useState([]);
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [lento, setLento] = useState(false);
   const [error, setError] = useState(null);
 
   const [skip, setSkip] = useState(0);
@@ -41,6 +42,15 @@ export default function CatalogoPage() {
   useEffect(() => {
     cargarCatalogo();
   }, [cargarCatalogo]);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setLento(false);
+      return;
+    }
+    const timer = setTimeout(() => setLento(true), 5000);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
 
   const handleBuscar = (e) => {
     e.preventDefault();
@@ -133,13 +143,20 @@ export default function CatalogoPage() {
       </div>
 
       {isLoading && (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: PAGE_SIZE }).map((_, idx) => (
-            <div
-              key={idx}
-              className="h-72 animate-pulse rounded-2xl border border-stone-800 bg-stone-900/60 p-5"
-            />
-          ))}
+        <div className="space-y-4">
+          <p role="status" className="text-center text-sm text-amber-300">
+            {lento
+              ? "Despertando el servidor, la primera visita puede tardar un minuto..."
+              : "Cargando productos..."}
+          </p>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: PAGE_SIZE }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-72 animate-pulse rounded-2xl border border-stone-800 bg-stone-900/60 p-5"
+              />
+            ))}
+          </div>
         </div>
       )}
 

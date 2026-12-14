@@ -1,8 +1,18 @@
 # Variables de entorno y bases de datos
 .env
+.env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
 *.sql
 *.db
 *.sqlite3
+
+# Archivos subidos dinámicamente (manteniendo imágenes demo versionadas)
+uploads/
+backend/uploads/
+!backend/static/demo/
+!app/static/demo/
 
 # Python / Backend
 .venv/
@@ -13,6 +23,7 @@ __pycache__/
 *$py.class
 *.so
 .Python
+.pytest_cache/
 
 # Frontend / Node / Vite
 node_modules/
