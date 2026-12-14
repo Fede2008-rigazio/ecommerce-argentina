@@ -1,0 +1,27 @@
+# Variables de entorno y bases de datos
+.env
+*.sql
+*.db
+*.sqlite3
+
+# Python / Backend
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Frontend / Node / Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# IDE / Sistema Operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
