@@ -24,8 +24,9 @@ def test_arrepentimiento_sin_sesion(client, cliente, producto):
     body = resp.json()
     assert "codigo" in body and body["codigo"].startswith("ARR-")
 
-    # El stock debe haberse restaurado
+    # El stock debe haberse restaurado y el pedido eliminado de la base de datos
     assert client.get(f"/productos/{producto.id}").json()["stock"] == 5
+    assert client.get("/pedidos/mios", headers=cliente["headers"]).json() == []
 
 
 def test_arrepentimiento_no_revela(client):

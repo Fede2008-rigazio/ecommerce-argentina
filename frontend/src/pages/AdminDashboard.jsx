@@ -74,6 +74,8 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     cargarTodo();
+    window.addEventListener("pedido-actualizado", cargarTodo);
+    return () => window.removeEventListener("pedido-actualizado", cargarTodo);
   }, [cargarTodo]);
 
   if (!usuario || !isAdmin) {

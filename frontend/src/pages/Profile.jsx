@@ -46,6 +46,9 @@ export default function Profile() {
 
   useEffect(() => {
     cargarPedidos();
+    window.addEventListener("pedido-actualizado", cargarPedidos);
+    return () =>
+      window.removeEventListener("pedido-actualizado", cargarPedidos);
   }, [cargarPedidos]);
 
   if (!usuario) {

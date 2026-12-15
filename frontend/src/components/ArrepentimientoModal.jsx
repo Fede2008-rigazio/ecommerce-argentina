@@ -36,10 +36,11 @@ export default function ArrepentimientoModal({ abierto }) {
     setEnviando(true);
     try {
       const resp = await solicitarArrepentimiento(idNum, {
-        email,
+        email: email.trim(),
         motivo,
       });
       setResultado(resp);
+      window.dispatchEvent(new Event("pedido-actualizado"));
     } catch (err) {
       setErrorMsg(
         err.message || "No se pudo procesar la solicitud de arrepentimiento."

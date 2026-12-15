@@ -182,12 +182,11 @@ def registrar_arrepentimiento_publico(
     if (
         pedido is not None
         and pedido.usuario.email.lower() == email.strip().lower()
-        and pedido.estado != "Cancelado (Arrepentimiento)"
     ):
         for item in pedido.items:
             if item.producto is not None:
                 item.producto.stock += item.cantidad
-        pedido.estado = "Cancelado (Arrepentimiento)"
+        db.delete(pedido)
         db.commit()
 
     return ArrepentimientoOut(

@@ -41,6 +41,9 @@ export default function CatalogoPage() {
 
   useEffect(() => {
     cargarCatalogo();
+    window.addEventListener("pedido-actualizado", cargarCatalogo);
+    return () =>
+      window.removeEventListener("pedido-actualizado", cargarCatalogo);
   }, [cargarCatalogo]);
 
   useEffect(() => {
