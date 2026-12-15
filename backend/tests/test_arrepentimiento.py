@@ -40,3 +40,33 @@ def test_arrepentimiento_no_revela(client):
     assert resp.status_code == 201
     body = resp.json()
     assert "codigo" in body and body["codigo"].startswith("ARR-")
+
+
+def test_arrepentimiento_pedido_entregado_se_rechaza(client, cliente, admin, producto):
+    compra = client.post(
+        "/pedidos",
+        json=cuerpo_pedido(producto.id, cantidad=2),
+        headers=cliente["headers"],
+    )
+    assert compra.status_code == 201
+    pedido_id = compra.json()["id"]
+
+    entrega = client.patch(
+        f"/pedidos/{pedido_id}/estado",
+        json={"estado": "Entregado"},
+        headers=admin["headers"],
+    )
+    assert entrega.status_code == 200
+
+    resp = client.post(
+        "/arrepentimiento",
+        json={
+            "pedido_id": pedido_id,
+            "email": cliente["email"],
+            "motivo": "Intento cancelar pedido entregado",
+        },
+    )
+    assert resp.status_code == 400
+    assert "entregado" in resp.json()["detail"].lower()
+    assert client.get(f"/productos/{producto.id}").json()["stock"] == 3
+    assert len(client.get("/pedidos/mios", headers=cliente["headers"]).json()) == 1

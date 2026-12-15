@@ -183,6 +183,11 @@ def registrar_arrepentimiento_publico(
         pedido is not None
         and pedido.usuario.email.lower() == email.strip().lower()
     ):
+        if pedido.estado.strip().lower() == "entregado":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No se puede cancelar un pedido que ya fue entregado.",
+            )
         for item in pedido.items:
             if item.producto is not None:
                 item.producto.stock += item.cantidad
