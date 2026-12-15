@@ -170,8 +170,10 @@ export default function AdminDashboard() {
       await eliminarProducto(prod.id);
       setProductos((prev) => prev.filter((p) => p.id !== prod.id));
       setOkMsg(`Perfume "${prod.nombre}" eliminado de PostgreSQL.`);
+      window.dispatchEvent(new Event("pedido-actualizado"));
     } catch (err) {
       setErrorMsg(err.message || "No se pudo eliminar el perfume.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
