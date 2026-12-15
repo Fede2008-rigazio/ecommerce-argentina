@@ -39,7 +39,8 @@ async function apiFetch(endpoint, options = {}) {
     ...options.headers,
   };
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
+  const normalizedEndpoint = `/${String(endpoint).replace(/^\/+/, "")}`;
+  const response = await fetch(`${API_URL}${normalizedEndpoint}`, {
     ...options,
     headers,
   });
