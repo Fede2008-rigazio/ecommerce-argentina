@@ -48,15 +48,16 @@ def _b64url_decode(segment: str) -> bytes:
     return base64.urlsafe_b64decode(segment + padding)
 
 
-def crear_token_acceso(data: dict[str, Any], expires_minutes: int = 1440) -> str:
+def crear_token_acceso(data: dict[str, Any], expires_minutes: int | None = None) -> str:
     """Genera un token JWT HS256 firmado con SECRET_KEY."""
+    minutos = settings.ACCESS_MIN if expires_minutes is None else expires_minutes
     secret = (settings.SECRET_KEY or "dev-fallback-secret-key").encode("utf-8")
     header = _b64url_encode(
-        json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode("utf-8")
+        json.dumps({"alg": settings.ALGORITHM, "typ": "JWT"}, separators=(",", ":")).encode("utf-8")
     )
     payload_dict = {
         **data,
-        "exp": int(time.time()) + expires_minutes * 60,
+        "exp": int(time.time()) + minutos * 60,
     }
     payload = _b64url_encode(
         json.dumps(payload_dict, separators=(",", ":")).encode("utf-8")
